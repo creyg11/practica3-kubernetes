@@ -34,6 +34,32 @@ spec:
           volumeMounts:
             - name: minio-data
               mountPath: /bitnami/minio/data
+
+          # El kubelet espera a que la API de MinIO responda antes de activar las otras pruebas.
+          startupProbe:
+            httpGet:
+              path: /minio/health/live
+              port: api
+            periodSeconds: 5      # El kubelet hace una comprobación cada 5 segundos.
+            timeoutSeconds: 3     # Cada intento tiene 3 segundos para responder. Si se agota el tiempo, falla.
+            failureThreshold: 30  # Tras 30 fallos seguidos (unos 150 s), el kubelet reinicia el contenedor.
+
+          # MinIO ofrece dos rutas HTTP en el mismo puerto: /minio/health/ready y /minio/health/live.
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: api # Nombre del puerto de la API de MinIO (9000).
+            periodSeconds: 5      # El kubelet hace una comprobación cada 5 segundos.
+            timeoutSeconds: 3     # Cada intento tiene 3 segundos para responder. Si se agota el tiempo, falla.
+            failureThreshold: 5   # Tras 5 fallos seguidos, el pod deja de estar listo para recibir tráfico.
+
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: api
+            periodSeconds: 10     # El kubelet hace una comprobación cada 10 segundos.
+            timeoutSeconds: 3     # Cada intento tiene 3 segundos para responder. Si se agota el tiempo, falla.
+            failureThreshold: 3   # Tras 3 fallos seguidos, el kubelet reinicia el contenedor.
   # El PVC conserva los archivos del bucket cuando se recrea el pod.
   volumeClaimTemplates:
     - metadata:
