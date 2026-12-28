@@ -1,0 +1,13 @@
+# El StatefulSet montará este ConfigMap en /docker-entrypoint-initdb.d/.
+# PostgreSQL ejecutará el SQL solo al inicializar un directorio de datos vacío.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: {{ .Release.Namespace }}
+data:
+  # La clave será el nombre del fichero montado. El símbolo | conserva los saltos de línea.
+  # .Files.Get lee el SQL del chart y required detiene a Helm si falta o está vacío.
+  # indent 4 añade cuatro espacios a cada línea para que el SQL quede dentro del bloque YAML.
+  01-jugadores.sql: |
+{{ .Files.Get "files/01-jugadores.sql" | required "Falta el SQL de inicialización de PostgreSQL" | indent 4 }}

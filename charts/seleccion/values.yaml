@@ -5,7 +5,7 @@ postgres:
     tag: "17-bookworm"
   database: seleccion
   service:
-    name: db
+    name: db # Nombre DNS interno que utilizará Flask para conectarse.
     port: 5432
   storage:
     size: 1Gi
