@@ -1,5 +1,6 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces
 .PHONY: create-postgres-secrets get-postgres-secrets
+.PHONY: deploy-dev get-dev test-postgres-persistence
 
 create-clusters: create-dev create-pro
 
@@ -28,3 +29,15 @@ create-postgres-secrets:
 get-postgres-secrets:
 	kubectl get secret postgres-credentials --context k3d-dev -n dev
 	kubectl get secret postgres-credentials --context k3d-pro -n pro
+
+# Instala el chart si todavía no existe o actualiza la instalación de DEV.
+deploy-dev:
+	helm upgrade --install seleccion ./charts/seleccion --kube-context k3d-dev -n dev -f ./charts/seleccion/values-dev.yaml --wait
+
+get-dev:
+	kubectl get all,configmaps,secrets,pvc,ingress --context k3d-dev -n dev
+
+# Avanza con Enter. Para ejecutarla sin pausas: make test-postgres-persistence AUTO=1
+# Recrea db-0 e interrumpe brevemente la conexión a PostgreSQL en DEV.
+test-postgres-persistence:
+	sh tests/test-postgres-persistence.sh
