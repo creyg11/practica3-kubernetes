@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: "{{ .Values.minio.service.name }}"
+  namespace: "{{ .Release.Namespace }}"
+spec:
+  type: ClusterIP
+  # Service headless para que el StatefulSet de MinIO tenga un nombre DNS por pod.
+  clusterIP: None
+  selector:
+    app: minio
+  ports:
+    - name: api     # Subida y descarga de archivos.
+      port: {{ .Values.minio.service.apiPort }}
+      targetPort: {{ .Values.minio.service.apiPort }}
+    - name: console # Consola web de administración.
+      port: {{ .Values.minio.service.consolePort }}
+      targetPort: {{ .Values.minio.service.consolePort }}
