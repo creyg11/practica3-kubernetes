@@ -25,24 +25,24 @@ spec:
                 name: postgres-config
             - secretRef: #hace lo mismo pero con un secret
                 name: "{{ .Values.postgres.secretName }}"
-          volumeMounts:
-            - name: postgres-init
+          volumeMounts: #¿Dónde lo coloco dentro del contenedor?
+            - name: postgres-init #ejecuta el script de inicialización de la base de datos
               mountPath: /docker-entrypoint-initdb.d
               readOnly: true
-            - name: postgres-data
+            - name: postgres-data #monta el volumen persistente donde se guardarán los datos de la base de datos
               mountPath: /var/lib/postgresql/data
-      # El ConfigMap proporciona el fichero SQL que se ejecuta al inicializar la base de datos.
-      volumes:
+
+      volumes: #¿De dónde viene el volumen?
         - name: postgres-init
           configMap:
-            name: postgres-init
-  # Cada pod conserva sus datos en un volumen propio aunque se vuelva a crear.
-  volumeClaimTemplates:
+            name: postgres-init #nombre del configmap existente
+  # El StatefulSet crea automáticamente un PVC independiente por cada pod.
+  volumeClaimTemplates: #solicita volúmenes persistentes
     - metadata:
         name: postgres-data
       spec:
         accessModes:
-          - ReadWriteOnce
+          - ReadWriteOnce # Solo un nodo puede montar el volumen en modo lectura/escritura a la vez.
         resources:
           requests:
             storage: "{{ .Values.postgres.storage.size }}"
