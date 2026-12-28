@@ -1,2 +1,12 @@
 # Valores comunes a desarrollo y producción.
-{}
+postgres:
+  image:
+    repository: postgres
+    tag: "17-bookworm"
+  database: seleccion
+  service:
+    name: db
+    port: 5432
+  storage:
+    size: 1Gi
+  secretName: postgres-credentials
