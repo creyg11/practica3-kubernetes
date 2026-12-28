@@ -31,6 +31,18 @@ spec:
               readOnly: true
             - name: postgres-data #monta el volumen persistente donde se guardarán los datos de la base de datos
               mountPath: /var/lib/postgresql/data
+          # El pod estará listo cuando PostgreSQL acepte conexiones TCP.
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -h 127.0.0.1 -p "$DB_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 5
+            successThreshold: 1
 
       volumes: #¿De dónde viene el volumen?
         - name: postgres-init
