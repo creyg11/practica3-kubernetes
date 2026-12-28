@@ -31,18 +31,47 @@ spec:
               readOnly: true
             - name: postgres-data #monta el volumen persistente donde se guardarán los datos de la base de datos
               mountPath: /var/lib/postgresql/data
-          # El pod estará listo cuando PostgreSQL acepte conexiones TCP.
+
+          # Códigos de salida de pg_isready en nuestras probes
+          # 0 → Acepta conexiones. Las tres pruebas aceptan este código.
+          # 1 → Responde, pero rechaza conexiones. Solo pasa liveness.
+          # 2 → No responde. Ninguna prueba acepta este código.
+          # 3 → No se pudo intentar la conexión. Ninguna prueba acepta este código.
+
+          # El kubelet espera a que PostgreSQL acepte conexiones antes de activar las otras pruebas.
+          startupProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -h 127.0.0.1 -p "$DB_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            periodSeconds: 5      # El kubelet hace una comprobación cada 5 segundos.
+            timeoutSeconds: 3     # Cada intento tiene 3 segundos para responder. Si se agota el tiempo, falla.
+            failureThreshold: 30  # Tras 30 fallos seguidos (unos 150 s), el kubelet reinicia el contenedor.
+
+          # Tras el arranque, seguimos comprobando si PostgreSQL acepta conexiones.
           readinessProbe:
             exec:
               command:
                 - sh
                 - -c
                 - pg_isready -h 127.0.0.1 -p "$DB_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB"
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            timeoutSeconds: 3
-            failureThreshold: 5
-            successThreshold: 1
+            periodSeconds: 5      # El kubelet hace una comprobación cada 5 segundos.
+            timeoutSeconds: 3     # Cada intento tiene 3 segundos para responder. Si se agota el tiempo, falla.
+            failureThreshold: 5   # Tras 5 fallos seguidos, el pod deja de estar listo para recibir tráfico.
+            successThreshold: 1   # Basta un éxito para que el pod vuelva a estar listo. En readiness puede ser > 1, en las otras probes es obligatorio 1.
+
+          # Aceptamos también el código 1 para evitar reinicios durante una recuperación.
+          # Con -t 2, pg_isready espera hasta 2 segundos y puede responder antes del límite de 3 del kubelet.
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -h 127.0.0.1 -p "$DB_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -t 2 || [ "$?" -eq 1 ]
+            periodSeconds: 10     # El kubelet hace una comprobación cada 10 segundos.
+            timeoutSeconds: 3     # Cada intento tiene 3 segundos para responder. Si se agota el tiempo, falla.
+            failureThreshold: 6   # Tras 6 fallos seguidos, el kubelet reinicia el contenedor.
 
       volumes: #¿De dónde viene el volumen?
         - name: postgres-init
