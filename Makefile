@@ -1,6 +1,5 @@
-.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces
-.PHONY: create-postgres-secrets get-postgres-secrets
-.PHONY: deploy-dev get-dev test-postgres-persistence
+.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets deploy-dev get-dev test-postgres-persistence
+
 
 create-clusters: create-dev create-pro
 
