@@ -1,1 +1,3 @@
-/secrets/postgres.yaml
+/secrets/dev/
+/secrets/pro/
+/secrets/*.yaml

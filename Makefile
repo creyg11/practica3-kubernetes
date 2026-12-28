@@ -1,4 +1,4 @@
-.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets deploy-dev get-dev test-postgres-persistence
+.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets deploy-dev get-dev test-postgres-persistence
 
 
 create-clusters: create-dev create-pro
@@ -22,12 +22,20 @@ get-namespaces:
 	kubectl get namespace pro --context k3d-pro
 
 create-postgres-secrets:
-	kubectl apply --context k3d-dev -n dev -f secrets/postgres.yaml
-	kubectl apply --context k3d-pro -n pro -f secrets/postgres.yaml
+	kubectl apply --context k3d-dev -n dev -f secrets/dev/postgres.yaml
+	kubectl apply --context k3d-pro -n pro -f secrets/pro/postgres.yaml
 
 get-postgres-secrets:
 	kubectl get secret postgres-credentials --context k3d-dev -n dev
 	kubectl get secret postgres-credentials --context k3d-pro -n pro
+
+create-minio-secrets:
+	kubectl apply --context k3d-dev -n dev -f secrets/dev/minio.yaml
+	kubectl apply --context k3d-pro -n pro -f secrets/pro/minio.yaml
+
+get-minio-secrets:
+	kubectl get secret minio-credentials --context k3d-dev -n dev
+	kubectl get secret minio-credentials --context k3d-pro -n pro
 
 # Instala el chart si todavía no existe o actualiza la instalación de DEV.
 deploy-dev:
