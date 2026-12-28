@@ -13,3 +13,13 @@ postgres:
   storage:
     size: 1Gi
   secretName: postgres-credentials
+
+minio:
+  bucket: seleccion # Aquí guardaremos los archivos estáticos de la web.
+  service:
+    name: minio
+    apiPort: 9000     # API para subir y descargar archivos.
+    consolePort: 9001 # Consola web de administración.
+  storage:
+    size: 1Gi
+  secretName: minio-credentials
