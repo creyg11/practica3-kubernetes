@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: minio-config
+  namespace: "{{ .Release.Namespace }}"
+data:
+  MINIO_API_PORT_NUMBER: "{{ .Values.minio.service.apiPort }}"
+  MINIO_CONSOLE_PORT_NUMBER: "{{ .Values.minio.service.consolePort }}"
