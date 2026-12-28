@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: "{{ .Values.postgres.statefulset.name }}"
+  namespace: "{{ .Release.Namespace }}"
+spec:
+  serviceName: "{{ .Values.postgres.service.name }}"
+  replicas: {{ .Values.postgres.statefulset.replicas }}
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: "{{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}"
+          ports:
+            - containerPort: {{ .Values.postgres.service.port }}
+          # El ConfigMap aporta POSTGRES_DB y el Secret aporta el usuario y la contraseña.
+          envFrom: #queremos coger datos desde otros recursos de kubernetes
+            - configMapRef: #inyecta las variables de congifmap como variables de entorno en el contenedor
+                name: postgres-config
+            - secretRef: #hace lo mismo pero con un secret
+                name: "{{ .Values.postgres.secretName }}"
+          volumeMounts:
+            - name: postgres-init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+      # El ConfigMap proporciona el fichero SQL que se ejecuta al inicializar la base de datos.
+      volumes:
+        - name: postgres-init
+          configMap:
+            name: postgres-init
+  # Cada pod conserva sus datos en un volumen propio aunque se vuelva a crear.
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: "{{ .Values.postgres.storage.size }}"

@@ -7,6 +7,9 @@ postgres:
   service:
     name: db # Nombre DNS interno que utilizará Flask para conectarse.
     port: 5432
+  statefulset:
+    name: db
+    replicas: 1
   storage:
     size: 1Gi
   secretName: postgres-credentials
