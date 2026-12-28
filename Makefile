@@ -1,4 +1,5 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces
+.PHONY: create-postgres-secrets get-postgres-secrets
 
 create-clusters: create-dev create-pro
 
@@ -19,3 +20,11 @@ create-namespaces:
 get-namespaces:
 	kubectl get namespace dev --context k3d-dev
 	kubectl get namespace pro --context k3d-pro
+
+create-postgres-secrets:
+	kubectl apply --context k3d-dev -n dev -f secrets/postgres.yaml
+	kubectl apply --context k3d-pro -n pro -f secrets/postgres.yaml
+
+get-postgres-secrets:
+	kubectl get secret postgres-credentials --context k3d-dev -n dev
+	kubectl get secret postgres-credentials --context k3d-pro -n pro
