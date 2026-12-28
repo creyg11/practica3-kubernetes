@@ -1,4 +1,4 @@
-.PHONY: create-clusters create-dev create-pro get-nodes
+.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces
 
 create-clusters: create-dev create-pro
 
@@ -11,3 +11,11 @@ create-pro:
 get-nodes:
 	kubectl get nodes --context k3d-dev
 	kubectl get nodes --context k3d-pro
+
+create-namespaces:
+	kubectl apply --context k3d-dev -f namespaces/dev.yaml
+	kubectl apply --context k3d-pro -f namespaces/pro.yaml
+
+get-namespaces:
+	kubectl get namespace dev --context k3d-dev
+	kubectl get namespace pro --context k3d-pro
