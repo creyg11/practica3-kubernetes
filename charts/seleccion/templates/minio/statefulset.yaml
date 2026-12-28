@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: "{{ .Values.minio.statefulset.name }}"
+  namespace: "{{ .Release.Namespace }}"
+spec:
+  serviceName: "{{ .Values.minio.service.name }}"
+  replicas: {{ .Values.minio.statefulset.replicas }}
+  selector:
+    matchLabels:
+      app: minio
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      # MinIO se ejecuta sin ser root. Este grupo le permite escribir en el volumen.
+      securityContext:
+        fsGroup: 1001
+      containers:
+        - name: minio
+          image: "{{ .Values.minio.image.repository }}:{{ .Values.minio.image.tag }}"
+          ports:
+            - name: api
+              containerPort: {{ .Values.minio.service.apiPort }}
+            - name: console
+              containerPort: {{ .Values.minio.service.consolePort }}
+          # El ConfigMap aporta los puertos de escucha y el Secret aporta las credenciales.
+          envFrom:
+            - configMapRef:
+                name: minio-config
+            - secretRef:
+                name: "{{ .Values.minio.secretName }}"
+          volumeMounts:
+            - name: minio-data
+              mountPath: /bitnami/minio/data
+  # El PVC conserva los archivos del bucket cuando se recrea el pod.
+  volumeClaimTemplates:
+    - metadata:
+        name: minio-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: "{{ .Values.minio.storage.size }}"
