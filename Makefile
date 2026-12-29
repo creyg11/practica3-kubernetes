@@ -38,8 +38,10 @@ get-minio-secrets:
 	kubectl get secret minio-credentials --context k3d-pro -n pro
 
 # Instala el chart si todavía no existe o actualiza la instalación de DEV.
+# Tras el --wait de Helm, solo se cargan las imágenes si hay cambios o es la primera vez.
 deploy-dev:
 	helm upgrade --install seleccion ./charts/seleccion --kube-context k3d-dev -n dev -f ./charts/seleccion/values-dev.yaml --wait
+	bash minio-seed.sh dev
 
 get-dev:
 	kubectl get all,configmaps,secrets,pvc,ingress --context k3d-dev -n dev
