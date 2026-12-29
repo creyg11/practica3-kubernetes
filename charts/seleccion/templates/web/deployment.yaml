@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "{{ .Values.web.deployment.name }}"
+  namespace: "{{ .Release.Namespace }}"
+spec:
+  replicas: {{ .Values.web.deployment.replicas }}
+  # El Deployment gestiona los pods que tienen la etiqueta app: web.
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: flask
+          image: "{{ .Values.web.image }}"
+          # Always: consulta el registro (por ejemplo, Docker Hub) en cada arranque y reutiliza las capas disponibles, si hay capas que no tenia las descarga.
+          # Never: utiliza exclusivamente la imagen local. Si no existe, falla el arranque.
+          # IfNotPresent (valor implicito de los statefulsets nuestros): utiliza la imagen local y solo intenta descargarla si no existe.
+          # Usaré never, ya que utiliza exclusivamente la imagen local, ya que la construimos
+          # e importamos en los nodos de k3d mediante el Makefile.
+          imagePullPolicy: Never # Usa la imagen local que hemos importado en k3d.
+
+          ports:
+            - containerPort: {{ .Values.web.port }}
+          # Flask necesita el host, el puerto y la base de datos, además del usuario y la contraseña.
+          envFrom:
+            - configMapRef:
+                name: postgres-config
+            - secretRef:
+                name: "{{ .Values.postgres.secretName }}"
+
+          # /health comprueba tanto Flask como la conexión con PostgreSQL.
+          # Si PostgreSQL falla, el pod deja de recibir tráfico hasta que se recupere.
+          # Evitamos utilizar /health como livenessProbe porque reiniciar Flask
+          # no solucionaría una caída de PostgreSQL.
+          # Podríamos añadir una livenessProbe con otro endpoint que compruebe
+          # exclusivamente el funcionamiento de Flask..
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.web.port }}
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 3

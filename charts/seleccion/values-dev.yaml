@@ -1,2 +1,8 @@
 # Valores específicos de desarrollo.
-{}
+web:
+  # Cada entorno elige su imagen para poder probar una versión nueva en DEV
+  # mientras PRO sigue usando la versión estable.
+  image: seleccion-web:dev-1
+  deployment:
+    # El enunciado pide 2 réplicas en DEV.
+    replicas: 2

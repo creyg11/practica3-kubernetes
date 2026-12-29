@@ -1,4 +1,4 @@
-.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets deploy-dev get-dev test-postgres-persistence
+.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets build-web-dev deploy-dev get-dev test-postgres-persistence
 
 
 create-clusters: create-dev create-pro
@@ -37,9 +37,17 @@ get-minio-secrets:
 	kubectl get secret minio-credentials --context k3d-dev -n dev
 	kubectl get secret minio-credentials --context k3d-pro -n pro
 
+# Si cambio Flask, tendria que cambiar la etiqueta nueva aquí y en values-dev.yaml.
+WEB_IMAGE_DEV = seleccion-web:dev-1
+
+# Los nodos de k3d necesitan su propia copia de la imagen de Flask.
+build-web-dev:
+	docker build -t $(WEB_IMAGE_DEV) ./app
+	k3d image import $(WEB_IMAGE_DEV) -c dev
+
 # Instala el chart si todavía no existe o actualiza la instalación de DEV.
 # Tras el --wait de Helm, solo se cargan las imágenes si hay cambios o es la primera vez.
-deploy-dev:
+deploy-dev: build-web-dev
 	helm upgrade --install seleccion ./charts/seleccion --kube-context k3d-dev -n dev -f ./charts/seleccion/values-dev.yaml --wait
 	bash minio-seed.sh dev
 

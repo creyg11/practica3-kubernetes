@@ -29,3 +29,8 @@ minio:
   storage:
     size: 1Gi
   secretName: minio-credentials
+
+web:
+  deployment:
+    name: web
+  port: 5000
