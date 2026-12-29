@@ -1,0 +1,25 @@
+# Este Middleware de Traefik sustituye el prefijo /static/images/ por el nombre
+# del bucket antes de enviar la petición a MinIO. La URL del navegador no cambia.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: imagenes-minio
+  namespace: "{{ .Release.Namespace }}"
+spec:
+  # El navegador pide /static/images/jugadores/pedri.avif.
+  # MinIO recibe /seleccion/jugadores/pedri.avif. El resto de rutas se conserva.
+  replacePathRegex:
+    regex: "^/static/images/(.+)$"
+    replacement: "/{{ .Values.minio.bucket }}/$1"
+
+#Traefik interpreta las reglas del Ingress y determina el servicio de destino según el dominio y la ruta solicitada.
+#Finalmente, utilizamos un Middleware para adaptar las rutas de las imágenes a la estructura del bucket de MinIO antes
+#de enviarle la petición.
+
+# Navegador → /etc/hosts → LoadBalancer k3d → Traefik →
+# Reglas del Ingress → Middleware → Service → Pod
+
+# Los navegadores suelen resolver automáticamente los dominios .localhost
+# hacia la dirección de loopback (127.0.0.1), por lo que añadirlos a
+# /etc/hosts no era estrictamente necesario.
+# Lo he añadido explícitamente para cumplir con el enunciado de la práctica.

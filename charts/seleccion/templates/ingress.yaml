@@ -1,0 +1,39 @@
+# El Ingress define las reglas que usa Traefik para elegir el Service de destino
+# según el dominio y la ruta de cada petición HTTP. Las imágenes van a MinIO
+# y el resto de las peticiones a Flask.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: seleccion
+  namespace: "{{ .Release.Namespace }}"
+  annotations: #metadatos adicionales
+    # Esta anotación indica a Traefik qué Middleware aplicar a las rutas de este Ingress.
+    # En DEV, dev es el namespace e imagenes-minio es el nombre del Middleware.
+    # @kubernetescrd indica que Traefik debe buscarlo entre los recursos personalizados de Kubernetes.
+    # Tras elegir el destino según el host y la ruta, Traefik ejecuta el Middleware
+    # antes de reenviar la petición. Solo cambia la ruta de las imágenes de MinIO.
+    traefik.ingress.kubernetes.io/router.middlewares: "{{ .Release.Namespace }}-imagenes-minio@kubernetescrd"
+spec:
+  ingressClassName: traefik #Aquí indicamos qué controlador debe gestionar nuestro Ingress. Hay otros como HAProxy, Nginx, Kong,Traefik.
+                            #usamos traefik porque es el que viene por defecto en k3s.
+  rules:
+    # El namespace determina el dominio de cada entorno.
+    - host: "app.{{ .Release.Namespace }}.localhost"
+      http:
+        paths:
+          # La ruta más específica tiene prioridad. Las fotos van a la API de MinIO.
+          - path: /static/images
+            pathType: Prefix
+            backend:
+              service:
+                name: "{{ .Values.minio.service.name }}"
+                port: #puerto del service de minio no de minio directamente.
+                  number: {{ .Values.minio.service.apiPort }}
+          # Flask sirve el resto de rutas, incluidos el CSS y el JavaScript.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: "{{ .Values.web.service.name }}"
+                port:
+                  number: {{ .Values.web.port }}
