@@ -38,7 +38,7 @@ spec:
           # Evitamos utilizar /health como livenessProbe porque reiniciar Flask
           # no solucionaría una caída de PostgreSQL.
           # Podríamos añadir una livenessProbe con otro endpoint que compruebe
-          # exclusivamente el funcionamiento de Flask..
+          # exclusivamente el funcionamiento de Flask.
           readinessProbe:
             httpGet:
               path: /health

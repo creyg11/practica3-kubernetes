@@ -1,5 +1,9 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets build-web-dev deploy-dev get-dev test-postgres-persistence
 
+#port-forwarding:
+#kubectl port-forward TIPO/NOMBRE PUERTO_LOCAL:PUERTO_REMOTO --context CONTEXTO -n NAMESPACE
+
+#cat /etc/hosts
 
 create-clusters: create-dev create-pro
 
