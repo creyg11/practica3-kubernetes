@@ -33,4 +33,6 @@ minio:
 web:
   deployment:
     name: web
+  service:
+    name: web
   port: 5000
