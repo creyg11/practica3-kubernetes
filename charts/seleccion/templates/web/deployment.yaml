@@ -26,15 +26,24 @@ spec:
 
           ports:
             - containerPort: {{ .Values.web.port }}
-          # Flask necesita el host, el puerto y la base de datos, además del usuario y la contraseña.
+          # envFrom convierte cada clave de los ConfigMaps y del Secret en una variable de entorno.
           envFrom:
             - configMapRef:
                 name: postgres-config
             - secretRef:
                 name: "{{ .Values.postgres.secretName }}"
+          {{- if .Values.redis.enabled }}
+            - configMapRef:
+                name: redis-config
+          # env define una variable concreta. En producción Flask usa Redis.
+          # En DEV, app.py usa "development" por defecto.
+          env:
+            - name: APP_ENV
+              value: "production"
+          {{- end }}
 
-          # /health comprueba tanto Flask como la conexión con PostgreSQL.
-          # Si PostgreSQL falla, el pod deja de recibir tráfico hasta que se recupere.
+          # /health comprueba Flask, PostgreSQL y, en producción, también Redis.
+          # Si falla una dependencia, el pod deja de recibir tráfico hasta que se recupere.
           # Evitamos utilizar /health como livenessProbe porque reiniciar Flask
           # no solucionaría una caída de PostgreSQL.
           # Podríamos añadir una livenessProbe con otro endpoint que compruebe

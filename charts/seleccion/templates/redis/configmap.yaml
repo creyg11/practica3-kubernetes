@@ -1,0 +1,11 @@
+{{- if .Values.redis.enabled }}
+# Flask usa el nombre y el puerto del Service para conectarse a Redis.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-config
+  namespace: "{{ .Release.Namespace }}"
+data:
+  REDIS_HOST: "{{ .Values.redis.service.name }}"
+  REDIS_PORT: "{{ .Values.redis.service.port }}"
+{{- end }}
