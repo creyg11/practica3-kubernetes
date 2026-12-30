@@ -33,6 +33,12 @@ minio:
 redis:
   # Redis solo se usa como caché en PRO. En DEV se mantiene desactivado.
   enabled: false
+  image:
+    repository: redis
+    tag: "7.4-alpine"
+  deployment:
+    name: redis
+    replicas: 1
   service:
     name: redis
     port: 6379

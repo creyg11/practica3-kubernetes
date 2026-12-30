@@ -1,0 +1,35 @@
+{{- if .Values.redis.enabled }}
+# Redis guarda una copia temporal de los jugadores. Si se pierde, Flask vuelve
+# a consultar PostgreSQL. Por eso usamos un Deployment sin volumen persistente.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "{{ .Values.redis.deployment.name }}"
+  namespace: "{{ .Release.Namespace }}"
+spec:
+  replicas: {{ .Values.redis.deployment.replicas }}
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      # El selector del Deployment y el del Service buscan esta misma etiqueta.
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
+          # --port configura el puerto de escucha de Redis. containerPort lo declara en el pod.
+          args: ["redis-server", "--port", "{{ .Values.redis.service.port }}"]
+          ports:
+            - containerPort: {{ .Values.redis.service.port }}
+          # El kubelet ejecuta PING dentro del contenedor. Redis responde PONG
+          # cuando está listo. Con -e, redis-cli también falla si Redis devuelve un error.
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "-e", "-p", "{{ .Values.redis.service.port }}", "ping"]
+            periodSeconds: 5      # Comprueba Redis cada 5 segundos.
+            timeoutSeconds: 2     # Cada intento tiene 2 segundos para responder.
+            failureThreshold: 3   # Tras 3 fallos seguidos, el pod deja de estar listo.
+{{- end }}
