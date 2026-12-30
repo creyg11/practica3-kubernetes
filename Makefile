@@ -75,7 +75,7 @@ get-dev:
 
 get-pro:
 	kubectl get nodes --context k3d-pro
-	kubectl get all,configmaps,secrets,pvc,ingress --context k3d-pro -n pro
+	kubectl get all,configmaps,secrets,pvc,ingress,pdb --context k3d-pro -n pro
 
 # Comprueba ambos entornos. Para omitir las pausas, usa make test-app AUTO=1.
 test-app: test-app-dev test-app-pro

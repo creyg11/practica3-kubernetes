@@ -6,5 +6,8 @@ web:
   # Esta imagen se construye con app/Dockerfile.prod y se importa en k3d-pro.
   image: seleccion-web:pro-1
   deployment:
-    # El enunciado pide al menos 4 réplicas web en PRO.
+    # Mínimo 4 réplicas web en PRO.
     replicas: 4
+  pdb:
+    # Durante un drain debe quedar al menos una réplica web disponible.
+    minAvailable: 1
