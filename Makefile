@@ -1,4 +1,4 @@
-.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets build-web-dev deploy-dev get-dev test-postgres-persistence
+.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets build-web-dev deploy-dev get-dev test-postgres-persistence test-web-availability
 
 #port-forwarding:
 #kubectl port-forward TIPO/NOMBRE PUERTO_LOCAL:PUERTO_REMOTO --context CONTEXTO -n NAMESPACE
@@ -56,9 +56,15 @@ deploy-dev: build-web-dev
 	bash minio-seed.sh dev
 
 get-dev:
+	# Flask puede tener las dos réplicas listas aunque un nodo de DEV esté caído.
+	kubectl get nodes --context k3d-dev
 	kubectl get all,configmaps,secrets,pvc,ingress --context k3d-dev -n dev
 
 # Avanza con Enter. Para ejecutarla sin pausas: make test-postgres-persistence AUTO=1
 # Recrea db-0 e interrumpe brevemente la conexión a PostgreSQL en DEV.
 test-postgres-persistence:
 	sh tests/test-postgres-persistence.sh
+
+# Elimina un solo pod de Flask en DEV. Avanza con Enter o usa AUTO=1.
+test-web-availability:
+	python3 -u tests/test-web-availability.py
