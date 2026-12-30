@@ -30,6 +30,13 @@ minio:
     size: 1Gi
   secretName: minio-credentials
 
+redis:
+  # Redis solo se usa como caché en PRO. En DEV se mantiene desactivado.
+  enabled: false
+  service:
+    name: redis
+    port: 6379
+
 web:
   deployment:
     name: web

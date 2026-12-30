@@ -1,0 +1,15 @@
+{{- if .Values.redis.enabled }}
+# Flask usará el nombre del Service para conectarse a Redis dentro del clúster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: "{{ .Values.redis.service.name }}"
+  namespace: "{{ .Release.Namespace }}"
+spec:
+  type: ClusterIP
+  selector:
+    app: redis
+  ports:
+    - port: {{ .Values.redis.service.port }}       # Puerto del Service al que se conecta Flask.
+      targetPort: {{ .Values.redis.service.port }} # Puerto donde escucha Redis en el pod.
+{{- end }}
