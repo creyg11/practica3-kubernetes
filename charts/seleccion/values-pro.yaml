@@ -1,3 +1,10 @@
 # Valores específicos de producción.
 redis:
   enabled: true
+
+web:
+  # Esta imagen se construye con app/Dockerfile.prod y se importa en k3d-pro.
+  image: seleccion-web:pro-1
+  deployment:
+    # El enunciado pide al menos 4 réplicas web en PRO.
+    replicas: 4

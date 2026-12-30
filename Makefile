@@ -1,4 +1,6 @@
-.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets build-web-dev deploy-dev get-dev test-postgres-persistence test-web-availability
+.PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets
+.PHONY: build-web-dev deploy-dev get-dev build-web-pro deploy-pro get-pro
+.PHONY: test-postgres-persistence test-web-availability
 
 #port-forwarding:
 #kubectl port-forward TIPO/NOMBRE PUERTO_LOCAL:PUERTO_REMOTO --context CONTEXTO -n NAMESPACE
@@ -41,13 +43,19 @@ get-minio-secrets:
 	kubectl get secret minio-credentials --context k3d-dev -n dev
 	kubectl get secret minio-credentials --context k3d-pro -n pro
 
-# Si cambio Flask, tendria que cambiar la etiqueta nueva aquí y en values-dev.yaml.
+# Cada etiqueta debe coincidir con la imagen de su values-dev.yaml o values-pro.yaml.
 WEB_IMAGE_DEV = seleccion-web:dev-1
+WEB_IMAGE_PRO = seleccion-web:pro-1
 
 # Los nodos de k3d necesitan su propia copia de la imagen de Flask.
 build-web-dev:
 	docker build -t $(WEB_IMAGE_DEV) ./app
 	k3d image import $(WEB_IMAGE_DEV) -c dev
+
+# Con -f elegimos el Dockerfile que instala Gunicorn y el cliente de Redis.
+build-web-pro:
+	docker build -f ./app/Dockerfile.prod -t $(WEB_IMAGE_PRO) ./app
+	k3d image import $(WEB_IMAGE_PRO) -c pro
 
 # Instala el chart si todavía no existe o actualiza la instalación de DEV.
 # Tras el --wait de Helm, solo se cargan las imágenes si hay cambios o es la primera vez.
@@ -55,10 +63,19 @@ deploy-dev: build-web-dev
 	helm upgrade --install seleccion ./charts/seleccion --kube-context k3d-dev -n dev -f ./charts/seleccion/values-dev.yaml --wait
 	bash minio-seed.sh dev
 
+# Make ejecuta primero build-web-pro para que los nodos tengan la imagen antes de desplegar.
+deploy-pro: build-web-pro
+	helm upgrade --install seleccion ./charts/seleccion --kube-context k3d-pro -n pro -f ./charts/seleccion/values-pro.yaml --wait
+	bash minio-seed.sh pro
+
 get-dev:
 	# Flask puede tener las dos réplicas listas aunque un nodo de DEV esté caído.
 	kubectl get nodes --context k3d-dev
 	kubectl get all,configmaps,secrets,pvc,ingress --context k3d-dev -n dev
+
+get-pro:
+	kubectl get nodes --context k3d-pro
+	kubectl get all,configmaps,secrets,pvc,ingress --context k3d-pro -n pro
 
 # Avanza con Enter. Para ejecutarla sin pausas: make test-postgres-persistence AUTO=1
 # Recrea db-0 e interrumpe brevemente la conexión a PostgreSQL en DEV.
