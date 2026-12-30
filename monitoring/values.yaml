@@ -1,0 +1,19 @@
+# El chart busca por defecto pods independientes de estos componentes
+# para obtener sus métricas mediante Services y ServiceMonitors.
+#
+# Como utilizamos k3d con K3s, estos componentes están integrados
+# en el proceso de K3s y no existen como pods independientes.
+#
+# Desactivamos su monitorización individual para evitar que Prometheus
+# genere falsas alertas al no encontrar dichos pods.
+kubeControllerManager:
+  enabled: false
+
+kubeScheduler:
+  enabled: false
+
+kubeProxy:
+  enabled: false
+
+kubeEtcd:
+  enabled: false

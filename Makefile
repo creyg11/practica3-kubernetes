@@ -1,6 +1,6 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets
 .PHONY: build-web-dev deploy-dev get-dev build-web-pro deploy-pro get-pro
-.PHONY: get-monitoring-dev get-monitoring-pro
+.PHONY: setup-monitoring-repo deploy-monitoring-dev deploy-monitoring-pro get-monitoring-dev get-monitoring-pro
 .PHONY: test-app test-app-dev test-app-pro test-postgres-persistence test-web-availability
 
 #port-forwarding:
@@ -79,6 +79,24 @@ get-dev:
 get-pro:
 	kubectl get nodes --context k3d-pro
 	kubectl get all,configmaps,secrets,pvc,ingress,pdb --context k3d-pro -n pro
+
+# Fijamos la misma versión del chart de monitorización en ambos clústeres.
+MONITORING_CHART = prometheus-community/kube-prometheus-stack
+MONITORING_VERSION = 96.14.0
+
+# Helm guarda el repositorio en nuestro equipo. Sirve para DEV y PRO.
+# Actualizamos el índice y comprobamos que aparece el chart sin instalarlo.
+setup-monitoring-repo:
+	helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+	helm repo update prometheus-community
+	helm search repo $(MONITORING_CHART)
+
+# La release monitoring se instala y actualiza por separado de seleccion.
+deploy-monitoring-dev:
+	helm upgrade --install monitoring $(MONITORING_CHART) --version $(MONITORING_VERSION) --kube-context k3d-dev -n monitoring -f ./monitoring/values.yaml --wait
+
+deploy-monitoring-pro:
+	helm upgrade --install monitoring $(MONITORING_CHART) --version $(MONITORING_VERSION) --kube-context k3d-pro -n monitoring -f ./monitoring/values.yaml --wait
 
 # Ambos clústeres usan el namespace monitoring. El contexto elige cuál consultar.
 get-monitoring-dev:
