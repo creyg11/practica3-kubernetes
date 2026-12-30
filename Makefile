@@ -1,6 +1,6 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets
 .PHONY: build-web-dev deploy-dev get-dev build-web-pro deploy-pro get-pro
-.PHONY: test-postgres-persistence test-web-availability
+.PHONY: test-app test-app-dev test-app-pro test-postgres-persistence test-web-availability
 
 #port-forwarding:
 #kubectl port-forward TIPO/NOMBRE PUERTO_LOCAL:PUERTO_REMOTO --context CONTEXTO -n NAMESPACE
@@ -76,6 +76,15 @@ get-dev:
 get-pro:
 	kubectl get nodes --context k3d-pro
 	kubectl get all,configmaps,secrets,pvc,ingress --context k3d-pro -n pro
+
+# Comprueba ambos entornos. Para omitir las pausas, usa make test-app AUTO=1.
+test-app: test-app-dev test-app-pro
+
+test-app-dev:
+	python3 -u tests/test-app.py dev
+
+test-app-pro:
+	python3 -u tests/test-app.py pro
 
 # Avanza con Enter. Para ejecutarla sin pausas: make test-postgres-persistence AUTO=1
 # Recrea db-0 e interrumpe brevemente la conexión a PostgreSQL en DEV.
