@@ -1,5 +1,6 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets
 .PHONY: build-web-dev deploy-dev get-dev build-web-pro deploy-pro get-pro
+.PHONY: get-monitoring-dev get-monitoring-pro
 .PHONY: test-app test-app-dev test-app-pro test-postgres-persistence test-web-availability
 
 #port-forwarding:
@@ -21,11 +22,13 @@ get-nodes:
 
 create-namespaces:
 	kubectl apply --context k3d-dev -f namespaces/dev.yaml
+	kubectl apply --context k3d-dev -f namespaces/monitoring.yaml
 	kubectl apply --context k3d-pro -f namespaces/pro.yaml
+	kubectl apply --context k3d-pro -f namespaces/monitoring.yaml
 
 get-namespaces:
-	kubectl get namespace dev --context k3d-dev
-	kubectl get namespace pro --context k3d-pro
+	kubectl get namespace dev monitoring --context k3d-dev
+	kubectl get namespace pro monitoring --context k3d-pro
 
 create-postgres-secrets:
 	kubectl apply --context k3d-dev -n dev -f secrets/dev/postgres.yaml
@@ -76,6 +79,13 @@ get-dev:
 get-pro:
 	kubectl get nodes --context k3d-pro
 	kubectl get all,configmaps,secrets,pvc,ingress,pdb --context k3d-pro -n pro
+
+# Ambos clústeres usan el namespace monitoring. El contexto elige cuál consultar.
+get-monitoring-dev:
+	kubectl get all --context k3d-dev -n monitoring
+
+get-monitoring-pro:
+	kubectl get all --context k3d-pro -n monitoring
 
 # Comprueba ambos entornos. Para omitir las pausas, usa make test-app AUTO=1.
 test-app: test-app-dev test-app-pro

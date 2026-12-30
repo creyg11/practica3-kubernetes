@@ -1,0 +1,5 @@
+# En cada clúster, Prometheus y Grafana tendrán su propio namespace separado de la aplicación.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
