@@ -69,13 +69,110 @@ data:
           }]
         }
         {{- end }}
+        {{- /* Los nodos pertenecen al clúster. Incluimos los pods de todos los namespaces.
+               Grafana sustituye las leyendas por el nombre del nodo de cada serie. */}}
+        {{- $nodo := "{{node}}" }}
+        {{- $host := "{{nodename}}" }}
+        {{- /* kube_pod_info indica el nodo. El filtro de fase conserva solo los pods Running.
+               Compartimos la consulta para que el contador y la tabla incluyan los mismos pods. */}}
+        {{- $pods := "group by (node, namespace, pod) (kube_pod_info{node!=\"\"} and on (namespace, pod, uid) (kube_pod_status_phase{phase=\"Running\"} == 1))" }}
+        ,{
+          "id": 50, "type": "row", "title": "Nodos",
+          "collapsed": true,
+          "gridPos": {"x": 0, "y": 5, "w": 24, "h": 1},
+          "panels": [
+            {
+              "id": 51, "type": "stat", "title": "Estado de los nodos",
+              "description": "Kubernetes marca Ready cuando el nodo está listo. NotReady incluye el caso en que el kubelet deja de informar de su estado.",
+              "gridPos": {"x": 0, "y": 6, "w": 12, "h": 5},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "options": {"textMode": "value_and_name", "graphMode": "none", "colorMode": "value"},
+              "fieldConfig": {
+                "defaults": {"mappings": [{"type": "value", "options": {
+                  "0": {"text": "NotReady", "color": "red"},
+                  "1": {"text": "Ready", "color": "green"}
+                }}]}, "overrides": []
+              },
+              "targets": [{
+                "refId": "A", "instant": true, "range": false,
+                "expr": "kube_node_status_condition{condition=\"Ready\", status=\"true\"}",
+                "legendFormat": "{{ $nodo }}"
+              }]
+            },
+            {
+              "id": 52, "type": "stat", "title": "Pods en ejecución por nodo",
+              "description": "Cuenta los pods en fase Running de todos los namespaces. Si el nodo no tiene ninguno, muestra cero.",
+              "gridPos": {"x": 12, "y": 6, "w": 12, "h": 5},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "options": {"textMode": "value_and_name", "graphMode": "none", "colorMode": "none"},
+              "targets": [{
+                "refId": "A", "instant": true, "range": false,
+                "expr": {{ printf "count by (node) (%s) or on (node) (0 * kube_node_info)" $pods | toJson }},
+                "legendFormat": "{{ $nodo }}"
+              }]
+            },
+            {
+              "id": 53, "type": "timeseries", "title": "CPU de los pods por nodo · Media de 5 minutos",
+              "description": "Suma la CPU de los contenedores que ejecuta cada nodo. 1000 mCPU equivalen a un núcleo.",
+              "gridPos": {"x": 0, "y": 11, "w": 12, "h": 9},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "fieldConfig": {"defaults": {"unit": "suffix: mCPU", "min": 0, "decimals": 1}, "overrides": []},
+              "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
+              "targets": [{
+                "refId": "A",
+                "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{node!=\"\", container!=\"\", container!=\"POD\"}[5m])) * 1000",
+                "legendFormat": "{{ $nodo }}"
+              }]
+            },
+            {
+              "id": 54, "type": "timeseries", "title": "Memoria de los pods por nodo",
+              "description": "Suma la memoria de trabajo de los contenedores que ejecuta cada nodo.",
+              "gridPos": {"x": 12, "y": 11, "w": 12, "h": 9},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "fieldConfig": {"defaults": {"unit": "bytes", "min": 0, "decimals": 1}, "overrides": []},
+              "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
+              "targets": [{
+                "refId": "A",
+                "expr": "sum by (node) (container_memory_working_set_bytes{node!=\"\", container!=\"\", container!=\"POD\"})",
+                "legendFormat": "{{ $nodo }}"
+              }]
+            },
+            {{- /* Node Exporter identifica cada instancia por IP. node_uname_info añade el nombre. */}}
+            {
+              "id": 55, "type": "timeseries", "title": "CPU del sistema · Node Exporter",
+              "description": "CPU utilizada en los últimos 5 minutos. Los nodos de k3d comparten el equipo y pueden mostrar valores casi iguales.",
+              "gridPos": {"x": 0, "y": 20, "w": 12, "h": 9},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "decimals": 1}, "overrides": []},
+              "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
+              "targets": [{
+                "refId": "A",
+                "expr": "instance:node_cpu_utilisation:rate5m * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}",
+                "legendFormat": "{{ $host }}"
+              }]
+            },
+            {
+              "id": 56, "type": "timeseries", "title": "Memoria del sistema · Node Exporter",
+              "description": "Porcentaje de memoria utilizada en el sistema compartido por los nodos de k3d. Sus porcentajes no se suman.",
+              "gridPos": {"x": 12, "y": 20, "w": 12, "h": 9},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "decimals": 1}, "overrides": []},
+              "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
+              "targets": [{
+                "refId": "A",
+                "expr": "instance:node_memory_utilisation:ratio * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}",
+                "legendFormat": "{{ $host }}"
+              }]
+            }
+          ]
+        }
         {{- /* Cada fila agrupa sus propios paneles. Grafana los carga al desplegarla.
                Reservamos diez identificadores por servicio para que no se repitan. */}}
         {{- /* Grafana sustituye {{pod}} por el nombre del pod en cada leyenda. */}}
         {{- $leyenda := "{{pod}}" }}
         {{- range $i, $s := $servicios }}
         {{- $id := mul (add 1 $i) 10 }}
-        {{- $y := add 5 $i }}
+        {{- $y := add 6 $i }}
         {{- $filtro := printf "{namespace=%q, container=%q}" $.Values.entorno $s.contenedor }}
         ,{
           "id": {{ $id }}, "type": "row", "title": "{{ $s.nombre }}",
