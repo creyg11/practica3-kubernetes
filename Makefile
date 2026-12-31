@@ -1,7 +1,7 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets
 .PHONY: build-web-dev deploy-dev get-dev build-web-pro deploy-pro get-pro
 .PHONY: setup-monitoring-repo deploy-monitoring-dev deploy-monitoring-pro get-monitoring-dev get-monitoring-pro
-.PHONY: dashboard-dev dashboard-pro grafana-password-dev grafana-password-pro prometheus-dev
+.PHONY: dashboard-dev dashboard-pro grafana-dev grafana-pro grafana-password-dev grafana-password-pro prometheus-dev
 .PHONY: test-app test-app-dev test-app-pro test-postgres-persistence test-web-availability
 
 #port-forwarding:
@@ -101,7 +101,7 @@ deploy-monitoring-pro:
 	helm upgrade --install monitoring $(MONITORING_CHART) --version $(MONITORING_VERSION) --kube-context k3d-pro -n monitoring -f ./monitoring/values.yaml --wait
 	$(MAKE) dashboard-pro
 
-# Helm genera el ConfigMap de Grafana.
+# Helm genera el ConfigMap y el Ingress de Grafana.
 # kubectl lee el YAML por la entrada estándar (-f -). No se instala otra release.
 dashboard-dev:
 	helm template dashboard ./monitoring/dashboard --set entorno=dev -f charts/seleccion/values.yaml -f charts/seleccion/values-dev.yaml | kubectl apply --context k3d-dev -f -
@@ -111,14 +111,21 @@ dashboard-pro:
 
 # Ambos clústeres usan el namespace monitoring. El contexto elige cuál consultar.
 get-monitoring-dev:
-	kubectl get all --context k3d-dev -n monitoring
+	kubectl get all,ingress --context k3d-dev -n monitoring
 
 get-monitoring-pro:
-	kubectl get all --context k3d-pro -n monitoring
+	kubectl get all,ingress --context k3d-pro -n monitoring
 
 # Abre http://localhost:9090 en el navegador. Ctrl+C cierra el túnel y Prometheus sigue funcionando.
 prometheus-dev:
 	kubectl port-forward --context k3d-dev -n monitoring service/monitoring-kube-prometheus-prometheus 9090:9090
+
+# El Ingress permite entrar directamente. Estos comandos solo muestran el enlace.
+grafana-dev:
+	@echo "http://grafana.dev.localhost:8081/"
+
+grafana-pro:
+	@echo "http://grafana.pro.localhost:8082/"
 
 # Muestra la contraseña del administrador solo cuando se solicita.
 grafana-password-dev:

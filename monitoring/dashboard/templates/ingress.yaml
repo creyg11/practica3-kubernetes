@@ -1,0 +1,20 @@
+# Traefik recibe la petición por el mismo puerto de k3d que usa la web.
+# El dominio distingue Grafana de Flask. El Service ya lo crea kube-prometheus-stack.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: "grafana.{{ .Values.entorno }}.localhost"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: monitoring-grafana
+                port:
+                  number: 80 # Puerto del Service, que reenvía al 3000 del pod.
