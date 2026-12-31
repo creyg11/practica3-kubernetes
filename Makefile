@@ -1,7 +1,7 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets
 .PHONY: build-web-dev deploy-dev get-dev build-web-pro deploy-pro get-pro
 .PHONY: setup-monitoring-repo deploy-monitoring-dev deploy-monitoring-pro get-monitoring-dev get-monitoring-pro
-.PHONY: grafana-password-dev grafana-password-pro prometheus-dev
+.PHONY: dashboard-dev dashboard-pro grafana-password-dev grafana-password-pro prometheus-dev
 .PHONY: test-app test-app-dev test-app-pro test-postgres-persistence test-web-availability
 
 #port-forwarding:
@@ -95,9 +95,19 @@ setup-monitoring-repo:
 # La release monitoring se instala y actualiza por separado de seleccion.
 deploy-monitoring-dev:
 	helm upgrade --install monitoring $(MONITORING_CHART) --version $(MONITORING_VERSION) --kube-context k3d-dev -n monitoring -f ./monitoring/values.yaml --wait
+	$(MAKE) dashboard-dev
 
 deploy-monitoring-pro:
 	helm upgrade --install monitoring $(MONITORING_CHART) --version $(MONITORING_VERSION) --kube-context k3d-pro -n monitoring -f ./monitoring/values.yaml --wait
+	$(MAKE) dashboard-pro
+
+# Helm genera el ConfigMap de Grafana.
+# kubectl lee el YAML por la entrada estándar (-f -). No se instala otra release.
+dashboard-dev:
+	helm template dashboard ./monitoring/dashboard --set entorno=dev -f charts/seleccion/values.yaml -f charts/seleccion/values-dev.yaml | kubectl apply --context k3d-dev -f -
+
+dashboard-pro:
+	helm template dashboard ./monitoring/dashboard --set entorno=pro -f charts/seleccion/values.yaml -f charts/seleccion/values-pro.yaml | kubectl apply --context k3d-pro -f -
 
 # Ambos clústeres usan el namespace monitoring. El contexto elige cuál consultar.
 get-monitoring-dev:

@@ -1,0 +1,73 @@
+{{- /* El Makefile pasa los values de la aplicación y el entorno (dev o pro).
+       Cada dict describe una fila de Grafana. Solo añadimos Redis si está activo. */ -}}
+{{- $servicios := list
+  (dict "nombre" "Flask"      "contenedor" "flask"    "deployment" .Values.web.deployment.name)
+  (dict "nombre" "PostgreSQL" "contenedor" "postgres" "statefulset" .Values.postgres.statefulset.name "pvc" "postgres-data")
+  (dict "nombre" "MinIO"      "contenedor" "minio"    "statefulset" .Values.minio.statefulset.name "pvc" "minio-data")
+-}}
+{{- if .Values.redis.enabled }}
+  {{- $servicios = append $servicios (dict "nombre" "Redis" "contenedor" "redis" "deployment" .Values.redis.deployment.name) }}
+{{- end }}
+{{- /* Los Deployments y los StatefulSets exponen métricas de réplicas diferentes.
+       set guarda las dos consultas en cada servicio para reutilizarlas en el resumen y en su fila.
+       Dentro del range, $.Values permite seguir leyendo los valores del chart. */ -}}
+{{- range $s := $servicios }}
+  {{- if $s.deployment }}
+    {{- $_ := set $s "disponibles" (printf "kube_deployment_status_replicas_available{namespace=%q, deployment=%q}" $.Values.entorno $s.deployment) }}
+    {{- $_ := set $s "deseadas" (printf "kube_deployment_spec_replicas{namespace=%q, deployment=%q}" $.Values.entorno $s.deployment) }}
+  {{- else }}
+    {{- $_ := set $s "disponibles" (printf "kube_statefulset_status_replicas_ready{namespace=%q, statefulset=%q}" $.Values.entorno $s.statefulset) }}
+    {{- $_ := set $s "deseadas" (printf "kube_statefulset_replicas{namespace=%q, statefulset=%q}" $.Values.entorno $s.statefulset) }}
+  {{- end }}
+{{- end }}
+# grafana-sc-dashboard detecta esta etiqueta y carga el JSON en Grafana.
+# Conservamos el nombre y el UID originales para actualizar el dashboard de Flask.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-flask
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  seleccion-flask.json: |
+    {
+      "uid": "seleccion-flask",
+      "title": "Selección Española",
+      "tags": ["seleccion", "{{ .Values.entorno }}"],
+      "schemaVersion": 39,
+      "refresh": "30s",
+      "time": {"from": "now-1h", "to": "now"},
+      "panels": [
+        {
+          "id": 1, "type": "row", "title": "Estado general · {{ upper .Values.entorno }}",
+          "collapsed": false, "panels": [],
+          "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1}
+        }
+        {{- /* Cada tarjeta ocupa 8 columnas en DEV y 6 en PRO. */}}
+        {{- $ancho := div 24 (len $servicios) }}
+        {{- range $i, $s := $servicios }}
+        ,{
+          "id": {{ add 2 $i }}, "type": "stat", "title": "{{ $s.nombre }}",
+          "description": "Porcentaje actual de réplicas disponibles o listas sobre las deseadas. No mide el tiempo en servicio.",
+          "gridPos": {"x": {{ mul $i $ancho }}, "y": 1, "w": {{ $ancho }}, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "options": {"textMode": "value", "graphMode": "none", "colorMode": "value"},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent", "decimals": 0,
+              "thresholds": {"mode": "absolute", "steps": [
+                {"color": "red", "value": null},
+                {"color": "orange", "value": 1},
+                {"color": "green", "value": 100}
+              ]}
+            }, "overrides": []
+          },
+          "targets": [{
+            "refId": "A", "instant": true, "range": false,
+            "expr": {{ printf "100 * %s / %s" $s.disponibles $s.deseadas | toJson }}
+          }]
+        }
+        {{- end }}
+      ]
+    }
