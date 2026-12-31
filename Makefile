@@ -1,6 +1,7 @@
 .PHONY: create-clusters create-dev create-pro get-nodes create-namespaces get-namespaces create-postgres-secrets get-postgres-secrets create-minio-secrets get-minio-secrets
 .PHONY: build-web-dev deploy-dev get-dev build-web-pro deploy-pro get-pro
 .PHONY: setup-monitoring-repo deploy-monitoring-dev deploy-monitoring-pro get-monitoring-dev get-monitoring-pro
+.PHONY: grafana-password-dev grafana-password-pro prometheus-dev
 .PHONY: test-app test-app-dev test-app-pro test-postgres-persistence test-web-availability
 
 #port-forwarding:
@@ -104,6 +105,17 @@ get-monitoring-dev:
 
 get-monitoring-pro:
 	kubectl get all --context k3d-pro -n monitoring
+
+# Abre http://localhost:9090 en el navegador. Ctrl+C cierra el túnel y Prometheus sigue funcionando.
+prometheus-dev:
+	kubectl port-forward --context k3d-dev -n monitoring service/monitoring-kube-prometheus-prometheus 9090:9090
+
+# Muestra la contraseña del administrador solo cuando se solicita.
+grafana-password-dev:
+	@kubectl --context k3d-dev -n monitoring get secret monitoring-grafana -o go-template='{{index .data "admin-password" | base64decode}}{{"\n"}}'
+
+grafana-password-pro:
+	@kubectl --context k3d-pro -n monitoring get secret monitoring-grafana -o go-template='{{index .data "admin-password" | base64decode}}{{"\n"}}'
 
 # Comprueba ambos entornos. Para omitir las pausas, usa make test-app AUTO=1.
 test-app: test-app-dev test-app-pro
