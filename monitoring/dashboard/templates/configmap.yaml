@@ -69,5 +69,114 @@ data:
           }]
         }
         {{- end }}
+        {{- /* Cada fila agrupa sus propios paneles. Grafana los carga al desplegarla.
+               Reservamos diez identificadores por servicio para que no se repitan. */}}
+        {{- /* Grafana sustituye {{pod}} por el nombre del pod en cada leyenda. */}}
+        {{- $leyenda := "{{pod}}" }}
+        {{- range $i, $s := $servicios }}
+        {{- $id := mul (add 1 $i) 10 }}
+        {{- $y := add 5 $i }}
+        {{- $filtro := printf "{namespace=%q, container=%q}" $.Values.entorno $s.contenedor }}
+        ,{
+          "id": {{ $id }}, "type": "row", "title": "{{ $s.nombre }}",
+          "collapsed": true,
+          "gridPos": {"x": 0, "y": {{ $y }}, "w": 24, "h": 1},
+          "panels": [
+            {
+              "id": {{ add $id 1 }}, "type": "stat", "title": "Réplicas de {{ $s.nombre }}",
+              "description": "Compara el estado actual con el número de réplicas solicitado en Kubernetes.",
+              "gridPos": {"x": 0, "y": {{ add $y 1 }}, "w": 8, "h": 5},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "options": {"textMode": "value_and_name", "graphMode": "none", "colorMode": "none"},
+              "targets": [
+                {"refId": "A", "expr": {{ $s.disponibles | toJson }}, "legendFormat": "{{ if $s.deployment }}Disponibles{{ else }}Listas{{ end }}", "instant": true, "range": false},
+                {"refId": "B", "expr": {{ $s.deseadas | toJson }}, "legendFormat": "Deseadas", "instant": true, "range": false}
+              ]
+            },
+            {
+              "id": {{ add $id 2 }}, "type": "stat", "title": "Reinicios por pod",
+              "description": "Reinicios del contenedor desde la creación del pod. Al sustituir el pod, el nuevo empieza en cero.",
+              "gridPos": {"x": 8, "y": {{ add $y 1 }}, "w": 16, "h": 5},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "options": {"textMode": "value_and_name", "graphMode": "none", "orientation": "horizontal"},
+              "fieldConfig": {
+                "defaults": {"thresholds": {"mode": "absolute", "steps": [
+                  {"color": "green", "value": null}, {"color": "orange", "value": 1}
+                ]}}, "overrides": []
+              },
+              "targets": [{
+                "refId": "A", "instant": true, "range": false,
+                "expr": {{ printf "kube_pod_container_status_restarts_total%s" $filtro | toJson }},
+                "legendFormat": "{{ $leyenda }}"
+              }]
+            },
+            {
+              "id": {{ add $id 3 }}, "type": "timeseries", "title": "CPU por pod · Media de 5 minutos",
+              "description": "CPU en milicores. 1000 milicores equivalen a un núcleo.",
+              "gridPos": {"x": 0, "y": {{ add $y 6 }}, "w": 12, "h": 9},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "fieldConfig": {
+                "defaults": {"unit": "suffix: mCPU", "min": 0, "decimals": 2, "custom": {"lineWidth": 2, "fillOpacity": 8}},
+                "overrides": []
+              },
+              "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
+              "targets": [{
+                "refId": "A",
+                "expr": {{ printf "sum by (pod) (rate(container_cpu_usage_seconds_total%s[5m])) * 1000" $filtro | toJson }},
+                "legendFormat": "{{ $leyenda }}"
+              }]
+            },
+            {
+              "id": {{ add $id 4 }}, "type": "timeseries", "title": "Memoria por pod",
+              "description": "Memoria de trabajo en MiB. Dividimos los bytes entre 1024 dos veces.",
+              "gridPos": {"x": 12, "y": {{ add $y 6 }}, "w": 12, "h": 9},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "fieldConfig": {
+                "defaults": {"unit": "suffix: MiB", "min": 0, "decimals": 2, "custom": {"lineWidth": 2, "fillOpacity": 8}},
+                "overrides": []
+              },
+              "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
+              "targets": [{
+                "refId": "A",
+                "expr": {{ printf "container_memory_working_set_bytes%s / 1024 / 1024" $filtro | toJson }},
+                "legendFormat": "{{ $leyenda }}"
+              }]
+            }
+            {{- if $s.pvc }}
+            {{- /* StatefulSet genera el nombre del PVC con el nombre de la plantilla y el del pod. */}}
+            {{- $pvc := printf "%s-%s-0" $s.pvc $s.statefulset }}
+            ,{
+              "id": {{ add $id 5 }}, "type": "stat", "title": "Estado del PVC · {{ $pvc }}",
+              "description": "Bound significa que Kubernetes ha vinculado el PVC a un volumen persistente.",
+              "gridPos": {"x": 0, "y": {{ add $y 15 }}, "w": 12, "h": 4},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "options": {"textMode": "value", "graphMode": "none"},
+              "fieldConfig": {
+                "defaults": {"mappings": [{"type": "value", "options": {
+                  "0": {"text": "Sin vincular", "color": "red"},
+                  "1": {"text": "Vinculado", "color": "green"}
+                }}]}, "overrides": []
+              },
+              "targets": [{
+                "refId": "A", "instant": true, "range": false,
+                "expr": "kube_persistentvolumeclaim_status_phase{namespace=\"{{ $.Values.entorno }}\", persistentvolumeclaim=\"{{ $pvc }}\", phase=\"Bound\"}"
+              }]
+            },
+            {
+              "id": {{ add $id 6 }}, "type": "stat", "title": "Almacenamiento solicitado",
+              "description": "Tamaño solicitado por el PVC. Con local-path el uso que informa el kubelet puede corresponder al disco compartido del nodo.",
+              "gridPos": {"x": 12, "y": {{ add $y 15 }}, "w": 12, "h": 4},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "options": {"textMode": "value", "graphMode": "none", "colorMode": "none"},
+              "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+              "targets": [{
+                "refId": "A", "instant": true, "range": false,
+                "expr": "kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace=\"{{ $.Values.entorno }}\", persistentvolumeclaim=\"{{ $pvc }}\"}"
+              }]
+            }
+            {{- end }}
+          ]
+        }
+        {{- end }}
       ]
     }
