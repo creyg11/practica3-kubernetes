@@ -75,10 +75,12 @@ deploy-pro: build-web-pro
 get-dev:
 	# Flask puede tener las dos réplicas listas aunque un nodo de DEV esté caído.
 	kubectl get nodes --context k3d-dev
+	kubectl get daemonsets -A --context k3d-dev
 	kubectl get all,configmaps,secrets,pvc,ingress --context k3d-dev -n dev
 
 get-pro:
 	kubectl get nodes --context k3d-pro
+	kubectl get daemonsets -A --context k3d-pro
 	kubectl get all,configmaps,secrets,pvc,ingress,pdb --context k3d-pro -n pro
 
 # Fijamos la misma versión del chart de monitorización en ambos clústeres.
