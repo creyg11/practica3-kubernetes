@@ -1,0 +1,13 @@
+# Al entrar en la raíz de Grafana, Traefik abre el dashboard de la práctica.
+# Las rutas de inicio de sesión, la API y los demás dashboards se mantienen.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: inicio-grafana
+  namespace: monitoring
+spec:
+  redirectRegex:
+    # El primer grupo conserva el dominio y el puerto. El segundo conserva la consulta.
+    regex: '^(https?://[^/]+)/(\?.*)?$'
+    replacement: '${1}/d/seleccion-flask/seleccion-espac3b1-ola${2}'
+    permanent: false

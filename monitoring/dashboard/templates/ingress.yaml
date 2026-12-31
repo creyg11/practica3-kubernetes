@@ -5,6 +5,9 @@ kind: Ingress
 metadata:
   name: grafana
   namespace: monitoring
+  annotations:
+    # Traefik identifica el Middleware por el namespace y el nombre.
+    traefik.ingress.kubernetes.io/router.middlewares: "monitoring-inicio-grafana@kubernetescrd"
 spec:
   ingressClassName: traefik
   rules:

@@ -101,7 +101,7 @@ deploy-monitoring-pro:
 	helm upgrade --install monitoring $(MONITORING_CHART) --version $(MONITORING_VERSION) --kube-context k3d-pro -n monitoring -f ./monitoring/values.yaml --wait
 	$(MAKE) dashboard-pro
 
-# Helm genera el ConfigMap y el Ingress de Grafana.
+# Helm genera el ConfigMap, el Middleware y el Ingress de Grafana.
 # kubectl lee el YAML por la entrada estándar (-f -). No se instala otra release.
 dashboard-dev:
 	helm template dashboard ./monitoring/dashboard --set entorno=dev -f charts/seleccion/values.yaml -f charts/seleccion/values-dev.yaml | kubectl apply --context k3d-dev -f -
