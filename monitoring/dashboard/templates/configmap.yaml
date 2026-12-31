@@ -112,9 +112,34 @@ data:
               }]
             },
             {
+              "id": 57, "type": "table", "title": "Pods en ejecución · Detalle por nodo",
+              "description": "Una fila por pod en fase Running. Filtra por nodo o namespace desde los encabezados. Un pod Running aún puede estar esperando a que pase la readinessProbe.",
+              "gridPos": {"x": 0, "y": 11, "w": 24, "h": 12},
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "targets": [{
+                "refId": "A", "instant": true, "range": false, "format": "table",
+                "expr": {{ $pods | toJson }}
+              }],
+              "transformations": [
+                {"id": "filterFieldsByName", "options": {"include": {"names": ["node", "namespace", "pod"]}}},
+                {"id": "organize", "options": {
+                  "indexByName": {"node": 0, "namespace": 1, "pod": 2},
+                  "renameByName": {"node": "Nodo", "namespace": "Namespace", "pod": "Pod"}
+                }}
+              ],
+              "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "Nodo", "desc": false}]},
+              "fieldConfig": {
+                "defaults": {"custom": {"filterable": true, "wrapText": true, "minWidth": 80}},
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "Nodo"}, "properties": [{"id": "custom.width", "value": 97}]},
+                  {"matcher": {"id": "byName", "options": "Namespace"}, "properties": [{"id": "custom.width", "value": 113}]}
+                ]
+              }
+            },
+            {
               "id": 53, "type": "timeseries", "title": "CPU de los pods por nodo · Media de 5 minutos",
               "description": "Suma la CPU de los contenedores que ejecuta cada nodo. 1000 mCPU equivalen a un núcleo.",
-              "gridPos": {"x": 0, "y": 11, "w": 12, "h": 9},
+              "gridPos": {"x": 0, "y": 23, "w": 12, "h": 9},
               "datasource": {"type": "prometheus", "uid": "prometheus"},
               "fieldConfig": {"defaults": {"unit": "suffix: mCPU", "min": 0, "decimals": 1}, "overrides": []},
               "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
@@ -127,7 +152,7 @@ data:
             {
               "id": 54, "type": "timeseries", "title": "Memoria de los pods por nodo",
               "description": "Suma la memoria de trabajo de los contenedores que ejecuta cada nodo.",
-              "gridPos": {"x": 12, "y": 11, "w": 12, "h": 9},
+              "gridPos": {"x": 12, "y": 23, "w": 12, "h": 9},
               "datasource": {"type": "prometheus", "uid": "prometheus"},
               "fieldConfig": {"defaults": {"unit": "bytes", "min": 0, "decimals": 1}, "overrides": []},
               "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
@@ -141,7 +166,7 @@ data:
             {
               "id": 55, "type": "timeseries", "title": "CPU del sistema · Node Exporter",
               "description": "CPU utilizada en los últimos 5 minutos. Los nodos de k3d comparten el equipo y pueden mostrar valores casi iguales.",
-              "gridPos": {"x": 0, "y": 20, "w": 12, "h": 9},
+              "gridPos": {"x": 0, "y": 32, "w": 12, "h": 9},
               "datasource": {"type": "prometheus", "uid": "prometheus"},
               "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "decimals": 1}, "overrides": []},
               "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
@@ -154,7 +179,7 @@ data:
             {
               "id": 56, "type": "timeseries", "title": "Memoria del sistema · Node Exporter",
               "description": "Porcentaje de memoria utilizada en el sistema compartido por los nodos de k3d. Sus porcentajes no se suman.",
-              "gridPos": {"x": 12, "y": 20, "w": 12, "h": 9},
+              "gridPos": {"x": 12, "y": 32, "w": 12, "h": 9},
               "datasource": {"type": "prometheus", "uid": "prometheus"},
               "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "decimals": 1}, "overrides": []},
               "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}},
